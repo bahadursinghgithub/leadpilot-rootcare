@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* RootCare demo brand: one deep teal + one warm accent, on white. */
+@theme {
+  --color-brand-50: #eef8f8;
+  --color-brand-100: #d5eeee;
+  --color-brand-200: #a9dcdc;
+  --color-brand-300: #6fc0c1;
+  --color-brand-500: #1c8189;
+  --color-brand-600: #136d75;
+  --color-brand-700: #0f5c63;
+  --color-brand-800: #0c474d;
+  --color-brand-900: #08343a;
+  --color-accent-50: #fff6ec;
+  --color-accent-100: #fde9d2;
+  --color-accent-300: #f2b877;
+  --color-accent-500: #d9822b;
+  --color-accent-600: #b86a1c;
+  --color-accent-800: #7a4310;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: #12343b;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Visible focus for keyboard users everywhere. */
+:focus-visible {
+  outline: 3px solid var(--color-accent-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@keyframes blink {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+.typing-dot {
+  animation: blink 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot { animation: none; opacity: 0.6; }
+}
