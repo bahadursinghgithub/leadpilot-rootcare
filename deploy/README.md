@@ -1,4 +1,4 @@
-# Deploy LeadPilot (step 4): Oracle Always Free VM + Vercel
+# Deploy LeadPilot (step 4): Oracle Always Free VM + AWS Amplify
 
 *RootCare is a fictional brand. Unofficial concept, not affiliated with Waidon.*
 
@@ -8,7 +8,7 @@ What you end up with, all on free tiers:
 https://api.<your-domain>   → LeadPilot API      ┐
 https://n8n.<your-domain>   → n8n (workflows)    ├─ one Oracle VM, Docker Compose, Caddy (auto HTTPS)
                                                   ┘
-https://<project>.vercel.app → demo website (Vercel)
+https://bahadursingh.online   → website: portfolio + LeadPilot demo (AWS Amplify, see amplify.md)
 Supabase                     → database (managed)
 ```
 
@@ -115,7 +115,7 @@ nano .env
 - `N8N_EDITOR_USER`, and `N8N_EDITOR_PASSWORD_HASH` = the hash from above, **in single quotes** (it contains `$`)
 - `N8N_ENCRYPTION_KEY`: **back it up somewhere safe**. Without it, the saved n8n credentials can't be read.
 - `API_KEY`, `ANTHROPIC_API_KEY`, `DATABASE_URL`, `BOOKING_URL`
-- `CORS_ORIGINS`: add your Vercel URL after step 8
+- `CORS_ORIGINS`: your website address, e.g. `https://bahadursingh.online,https://www.bahadursingh.online`
 
 `.env` is git-ignored. Never commit it.
 
@@ -150,19 +150,15 @@ docker compose exec api python -m scripts.ingest
    - **Hair-test form** posts to `https://n8n.<domain>/webhook/hair-test`
 3. Publish the workflows.
 
-## 8. Deploy the website to Vercel
+## 8. Deploy the website to AWS Amplify
 
-1. vercel.com → **Add New → Project** → import the GitHub repo.
-2. **Root Directory: `web`**. The framework is detected as Next.js.
-3. Environment variables: `NEXT_PUBLIC_API_URL=https://api.<domain>`, plus optional
-   `NEXT_PUBLIC_LOOM_URL`, `NEXT_PUBLIC_GITHUB_URL`, `NEXT_PUBLIC_AUTHOR_NAME`.
-4. **Deploy** → you get `https://<project>.vercel.app`.
-5. On the VM, add that URL to `CORS_ORIGINS` in `.env`, then restart the API:
-   ```bash
-   docker compose up -d api
-   ```
-6. Open the Vercel site → **Live demo** → send a message. If the browser console shows a CORS error,
-   the URL in `CORS_ORIGINS` doesn't match exactly (check https, and no trailing slash).
+Follow **[amplify.md](amplify.md)**. It covers the AWS CLI, sign-in, settings, preview and production deploys,
+and connecting `bahadursingh.online`. Then make sure `CORS_ORIGINS` in `.env` lists the website address, and run:
+```bash
+docker compose up -d api
+```
+
+(Vercel also works: import the repo with **Root Directory `web`** and set the same `NEXT_PUBLIC_*` variables.)
 
 ## 9. Keep it alive and healthy
 
@@ -184,8 +180,8 @@ Mobile data proves it works from outside your network.
 
 - [ ] `https://api.<domain>/health` → `"status":"ok"`, provider `claude`, padlock shown
 - [ ] `https://n8n.<domain>` → asks for the editor password
-- [ ] Vercel site loads; the footer says "Unofficial concept, not affiliated with Waidon"
-- [ ] **Live demo**: "How much is delivery?" → "Delivery is free…"
+- [ ] `https://bahadursingh.online` loads the portfolio; the LeadPilot pages say "Unofficial concept, not affiliated with Waidon"
+- [ ] **Live demo** (`/1/leadpilot-rootcare/try`): "How much is delivery?" → "Delivery is free…"
 - [ ] **Live demo**: "Should I start minoxidil?" → safe reply + *Medical question* flag
 - [ ] **Dashboard** shows your test chat; clicking it opens the conversation
 - [ ] Send 21 messages in one chat → the friendly "demo limit" message (429)

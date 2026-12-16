@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { JOURNEY } from "@/lib/labels";
+import { LEADPILOT_DASHBOARD, LEADPILOT_TRY } from "@/lib/routes";
 
 const LOOM_URL = process.env.NEXT_PUBLIC_LOOM_URL || "";
 const GITHUB_URL = process.env.NEXT_PUBLIC_GITHUB_URL || "";
@@ -12,16 +13,16 @@ const STACK = [
   ["Knowledge base", "RAG with local embeddings (no paid vector service)"],
   ["Database", "Supabase Postgres + pgvector"],
   ["Workflows", "n8n (self-hosted): WhatsApp, HubSpot, Slack, Calendly, Razorpay, Notion, Gmail, Sheets"],
-  ["Website", "Next.js · TypeScript · Tailwind on Vercel"],
+  ["Website", "Next.js · TypeScript · Tailwind on AWS Amplify"],
   ["Hosting", "Oracle Always Free VM · Docker Compose · Caddy (HTTPS)"],
-  ["Quality", "84 automated tests · 30 eval conversations incl. 8 medical traps"],
+  ["Quality", "100 automated tests · 30 eval conversations incl. 8 medical traps"],
 ];
 
 function loomEmbed(url: string): string {
   return url.replace("loom.com/share/", "loom.com/embed/");
 }
 
-export default function Home() {
+export default function LeadPilotHome() {
   return (
     <>
       <section className="bg-gradient-to-b from-brand-50 to-white">
@@ -39,13 +40,13 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/try"
+              href={LEADPILOT_TRY}
               className="rounded-lg bg-brand-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-brand-800"
             >
               Try the live demo
             </Link>
             <Link
-              href="/dashboard"
+              href={LEADPILOT_DASHBOARD}
               className="rounded-lg border border-brand-300 bg-white px-5 py-3 font-semibold text-brand-800 hover:bg-brand-50"
             >
               See the dashboard

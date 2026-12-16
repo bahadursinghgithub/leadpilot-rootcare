@@ -34,10 +34,10 @@ Lead channels ──► Caddy (HTTPS) ──► n8n (7 workflows) ◄──REST 
                                         ▼                                       ▼
             HubSpot · Slack · Calendly · Razorpay/Stripe · Notion · Gmail · Sheets      Claude (main) · Gemini / Groq (fallback, model test)
 
-Demo website (Next.js on Vercel) ──► FastAPI /chat/web and /demo/* (public, rate-limited, demo data only)
+Website (Next.js on AWS Amplify) ──► FastAPI /chat/web and /demo/* (public, rate-limited, demo data only)
 ```
 
-Hosting: one Oracle Always Free VM running Docker Compose (n8n + api + Caddy). Website on Vercel. Everything on free tiers.
+Hosting: one Oracle Always Free VM running Docker Compose (n8n + api + Caddy). Website (portfolio at `/`, LeadPilot at `/1/leadpilot-rootcare`) on AWS Amplify, domain bahadursingh.online. Everything on free or very low-cost tiers.
 
 ## 4. Tech stack (do not change without asking)
 
@@ -49,7 +49,7 @@ Hosting: one Oracle Always Free VM running Docker Compose (n8n + api + Caddy). W
 | Embeddings | fastembed `BAAI/bge-small-en-v1.5` (384 dims) or the built-in hash embedder |
 | Database | Supabase Postgres + pgvector; private Storage bucket `scalp-photos` |
 | Workflows | n8n self-hosted (Docker) |
-| Website | Next.js (App Router) + TypeScript + Tailwind, deployed on Vercel |
+| Website | Next.js (App Router) + TypeScript + Tailwind, deployed on AWS Amplify (`web/amplify.jsonc`). Portfolio home at `/`, projects at `/<n>/<slug>` |
 | Deploy | Docker Compose + Caddy on Oracle VM |
 | Tests | pytest (api), eval runner (`api/evals`), Playwright or simple component tests optional for web |
 | CI | GitHub Actions: api tests + mock evals on every push |
@@ -63,7 +63,7 @@ leadpilot-rootcare/
 ├─ CLAUDE.md            this file
 ├─ README.md            case study
 ├─ api/                 ✅ DONE — FastAPI agent service (see api/README.md)
-├─ web/                 ✅ DONE — Next.js demo site + dashboard
+├─ web/                 ✅ DONE — portfolio site (`app/(portfolio)`) + LeadPilot demo (`app/1/leadpilot-rootcare`)
 ├─ n8n/                 ✅ DONE — exported workflow JSON + docs
 ├─ deploy/              ✅ DONE — docker-compose.yml, Caddyfile, deploy guide
 └─ docs/                ✅ DONE — architecture.png, discovery, proposal, handover, model test, Make mirror

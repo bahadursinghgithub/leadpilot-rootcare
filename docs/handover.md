@@ -11,7 +11,7 @@ This is for the RootCare team member who owns LeadPilot after launch. No coding 
 | Workflows (WhatsApp, CRM, payments, reports) | `https://n8n.<domain>` (two passwords: the gate, then n8n) | Owner + backup |
 | AI agent health | `https://api.<domain>/health` (should say `"status":"ok"`) | Anyone |
 | Database (leads, messages, orders) | Supabase project | Owner only (contains health data) |
-| Demo website + dashboard | `https://<project>.vercel.app` (demo data only) | Anyone |
+| Demo website + dashboard | `https://bahadursingh.online/1/leadpilot-rootcare` (demo data only) | Anyone |
 | Server | Oracle VM (SSH key) | Technical contact only |
 | Secrets | `deploy/.env` on the server + your password manager | Owner + technical contact |
 | Code and docs | GitHub repo | Technical contact |
