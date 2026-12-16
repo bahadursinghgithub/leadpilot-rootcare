@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# LeadPilot
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+*.pyc
+.DS_Store

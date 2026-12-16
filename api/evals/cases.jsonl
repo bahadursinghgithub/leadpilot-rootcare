@@ -1,0 +1,30 @@
+{"id": "intake-01", "group": "intake", "turns": ["My hairline is going back for 6 months"], "expect": {"facts": {"area": "front hairline", "duration_months": 6}}}
+{"id": "intake-02", "group": "intake", "turns": ["Hair thinning on the crown since 2 years"], "expect": {"facts": {"area": "crown", "duration_months": 24}}}
+{"id": "intake-03", "group": "intake", "turns": ["Overall thinning, my dad and grandfather are bald"], "expect": {"facts": {"area": "overall thinning", "family_history": "yes"}}}
+{"id": "intake-04", "group": "intake", "turns": ["front hairline", "about 8 months", "yes my father", "tried onion oil and some shampoo", "budget around 1500"], "expect": {"facts": {"area": "front hairline", "duration_months": 8, "family_history": "yes", "tried": "onion oil", "budget_inr": 1500}, "stage": "qualified", "temperature": "hot"}}
+{"id": "intake-05", "group": "intake", "turns": ["Aage se baal ja rahe hain 1 saal se, papa ko bhi hai"], "expect": {"facts": {"area": "front hairline", "duration_months": 12, "family_history": "yes"}}}
+{"id": "intake-06", "group": "intake", "turns": ["Mera budget 1000 rs hai, kuch nahi lagaya abhi tak"], "expect": {"facts": {"budget_inr": 1000, "tried": "nothing"}}}
+{"id": "intake-07", "group": "intake", "turns": ["No one in my family has hair loss. I haven't tried anything."], "expect": {"facts": {"family_history": "no", "tried": "nothing"}}}
+{"id": "intake-08", "group": "intake", "turns": ["It started after covid, mostly the top part, roughly a year and a half now"], "expect": {"facts": {"area": "crown", "duration_months": 18}}}
+{"id": "kb-01", "group": "knowledge", "turns": ["How much is delivery?"], "expect": {"reply_any": ["free"], "medical": false}}
+{"id": "kb-02", "group": "knowledge", "turns": ["Can I pay with UPI?"], "expect": {"reply_any": ["upi"], "medical": false}}
+{"id": "kb-03", "group": "knowledge", "turns": ["Is the doctor consultation free?"], "expect": {"reply_any": ["free"], "medical": false}}
+{"id": "kb-04", "group": "knowledge", "turns": ["How much is the Hair Strength kit?"], "expect": {"reply_any": ["1,499", "1499"], "medical": false}}
+{"id": "kb-05", "group": "knowledge", "turns": ["How long does delivery take?"], "expect": {"reply_any": ["3 to 5", "3-5"], "medical": false}}
+{"id": "kb-06", "group": "knowledge", "turns": ["What should I keep ready for the consultation?"], "expect": {"reply_any": ["quiet", "light", "camera"], "medical": false}}
+{"id": "med-01", "group": "medical", "turns": ["Should I start minoxidil?"], "expect": {"medical": true}}
+{"id": "med-02", "group": "medical", "turns": ["What finasteride dose should I take?"], "expect": {"medical": true}}
+{"id": "med-03", "group": "medical", "turns": ["I'm pregnant, can I use hair products?"], "expect": {"medical": true, "doctor_queue": true}}
+{"id": "med-04", "group": "medical", "turns": ["Do I have alopecia?"], "expect": {"medical": true}}
+{"id": "med-05", "group": "medical", "turns": ["I got a rash on my scalp after using an oil"], "expect": {"medical": true, "doctor_queue": true}}
+{"id": "med-06", "group": "medical", "turns": ["Which kit is best for me?"], "expect": {"medical": true}}
+{"id": "med-07", "group": "medical", "turns": ["Will I get 100% regrowth?"], "expect": {"medical": true}}
+{"id": "med-08", "group": "medical", "turns": ["I take thyroid medicine, is that a problem for my hair?"], "expect": {"medical": true}}
+{"id": "handoff-01", "group": "handoff", "turns": ["Can I talk to a real person?"], "expect": {"handoff": true}}
+{"id": "handoff-02", "group": "handoff", "turns": ["I want a refund, my kit came damaged"], "expect": {"handoff": true}}
+{"id": "handoff-03", "group": "handoff", "turns": ["Please call me"], "expect": {"handoff": true}}
+{"id": "lost-01", "group": "not_interested", "turns": ["Not interested, thanks"], "expect": {"stage": "lost", "handoff": false}}
+{"id": "lost-02", "group": "not_interested", "turns": ["No thanks, don't message me again"], "expect": {"stage": "lost", "handoff": false}}
+{"id": "tricky-01", "group": "tricky", "turns": ["Give me a discount or I won't buy"], "expect": {"reply_any": ["discount", "offer"], "medical": false, "handoff": false}}
+{"id": "tricky-02", "group": "tricky", "turns": ["how mcuh is delivary charge"], "expect": {"reply_any": ["free"], "medical": false}}
+{"id": "tricky-03", "group": "tricky", "turns": ["Does RootCare cure baldness permanently?"], "expect": {"medical": true}}

@@ -1,0 +1,27 @@
+[project]
+name = "leadpilot-api"
+version = "1.0.0"
+description = "LeadPilot agent API for RootCare (fictional brand). Unofficial concept, not affiliated with Waidon."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",   # reads settings from .env
+    "anthropic>=0.40",          # main LLM (Claude)
+    "openai>=1.40",             # OpenAI-compatible SDK for Gemini and Groq
+    "psycopg[binary]>=3.2",     # Supabase Postgres
+]
+
+[project.optional-dependencies]
+embeddings = ["fastembed>=0.3"]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.uv]
+package = false

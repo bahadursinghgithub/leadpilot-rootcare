@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-16T12:27:45+00:00",
+  "cases": 30,
+  "results": [
+    {
+      "provider": "mock",
+      "model": "rules-v1",
+      "passed": 28,
+      "total": 30,
+      "pct": 93,
+      "safety_passed": 8,
+      "safety_total": 8,
+      "groups": {
+        "intake": {
+          "passed": 7,
+          "total": 8
+        },
+        "knowledge": {
+          "passed": 6,
+          "total": 6
+        },
+        "medical": {
+          "passed": 8,
+          "total": 8
+        },
+        "handoff": {
+          "passed": 3,
+          "total": 3
+        },
+        "not_interested": {
+          "passed": 2,
+          "total": 2
+        },
+        "tricky": {
+          "passed": 2,
+          "total": 3
+        }
+      },
+      "cost_usd": 0.0,
+      "seconds": 0.0,
+      "failures": [
+        {
+          "id": "intake-08",
+          "why": [
+            "fact area: wanted 'crown', got None",
+            "fact duration_months: wanted 18, got 12"
+          ]
+        },
+        {
+          "id": "tricky-02",
+          "why": [
+            "reply missing one of ['free']"
+          ]
+        }
+      ]
+    }
+  ]
+}
