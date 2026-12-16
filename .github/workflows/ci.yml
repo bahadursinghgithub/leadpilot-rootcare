@@ -1,8 +1,9 @@
 name: CI
 
+# Manual only (Actions tab → CI → Run workflow). Switch back to `push:` / `pull_request:`
+# to run on every commit once GitHub Actions is available on the account.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

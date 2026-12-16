@@ -201,4 +201,4 @@ Mobile data proves it works from outside your network.
 | `docker-compose.yml` | caddy + api (built from `../api`) + n8n, persistent volumes, health checks |
 | `Caddyfile` | `api.<domain>` → api:8000, `n8n.<domain>` → n8n:5678, automatic HTTPS, security headers, editor password |
 | `.env.example` | Every variable for Caddy, n8n and the API |
-| `../.github/workflows/ci.yml` | On every push: API tests + mock evals, website lint + build, n8n files check, compose check, API image build for amd64 + arm64 |
+| `../.github/workflows/ci.yml` | Run by hand from the Actions tab (or locally, same steps): API tests + mock evals, website lint + build, n8n files check, compose check, API image build for amd64 + arm64 |

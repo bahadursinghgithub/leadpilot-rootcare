@@ -60,7 +60,8 @@ def _when(consult_at: datetime | None) -> str:
     if not consult_at:
         return "earlier"
     local = consult_at.astimezone(IST)
-    return local.strftime("%A at %-I:%M %p").replace(" 0", " ")
+    hour = local.hour % 12 or 12  # no "%-I": it doesn't work on Windows
+    return f"{local:%A} at {hour}:{local:%M %p}"
 
 
 def no_show_script(lead: Lead, booking_url: str) -> dict[str, Any]:
