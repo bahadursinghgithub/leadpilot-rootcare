@@ -1,0 +1,37 @@
+# Automatic HTTPS (Let's Encrypt) for both subdomains. DNS for api.<domain> and n8n.<domain>
+# must point at this server before the first start.
+{
+	email {$ACME_EMAIL}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+api.{$DOMAIN} {
+	import security_headers
+	header X-Frame-Options "DENY"
+	encode zstd gzip
+	reverse_proxy api:8000
+}
+
+n8n.{$DOMAIN} {
+	import security_headers
+	header X-Frame-Options "SAMEORIGIN"
+	encode zstd gzip
+
+	# Extra password on the n8n editor. Webhooks stay open so WhatsApp, Calendly
+	# and Razorpay can reach them (they are protected by their own checks).
+	@editor not path /webhook/* /webhook-test/* /webhook-waiting/* /form/* /healthz
+	basic_auth @editor {
+		{$N8N_EDITOR_USER} {$N8N_EDITOR_PASSWORD_HASH}
+	}
+
+	reverse_proxy n8n:5678
+}

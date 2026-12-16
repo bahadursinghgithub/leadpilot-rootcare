@@ -39,7 +39,7 @@ Start the API first (`cd api && uv run uvicorn app.main:app --reload`), then:
 docker volume create n8n_data
 docker run -it --rm --name n8n -p 5678:5678 \
   --add-host=host.docker.internal:host-gateway \
-  -e GENERIC_TIMEZONE=Asia/Kolkata -e TZ=Asia/Kolkata \
+  -e GENERIC_TIMEZONE=Asia/Kolkata -e TZ=Asia/Kolkata -e N8N_LISTEN_ADDRESS=0.0.0.0 \
   -e N8N_BLOCK_ENV_ACCESS_IN_NODE=false \
   -e NODE_FUNCTION_ALLOW_BUILTIN=crypto \
   -e API_URL=http://host.docker.internal:8000 \
@@ -51,7 +51,7 @@ docker run -it --rm --name n8n -p 5678:5678 \
   -e NOTION_ORDERS_DB_ID=<database id> \
   -e RAZORPAY_WEBHOOK_SECRET=<from Razorpay> \
   -v n8n_data:/home/node/.n8n \
-  docker.n8n.io/n8nio/n8n
+  n8nio/n8n
 ```
 
 Windows PowerShell: put the whole command on one line, or replace each `\` with a backtick `` ` ``.
