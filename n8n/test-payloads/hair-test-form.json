@@ -1,0 +1,13 @@
+{
+  "name": "Asha Test",
+  "phone": "98765 43210",
+  "email": "asha.test@example.com",
+  "source": "hair_test",
+  "consent": true,
+  "answers": {
+    "area": "front hairline",
+    "how long": "8 months",
+    "family": "father is bald",
+    "tried": "tried onion oil"
+  }
+}

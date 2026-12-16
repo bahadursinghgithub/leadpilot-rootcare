@@ -14,8 +14,8 @@ kit order → onboarding → refills**, on WhatsApp and a website chat.
 |---|---|---|
 | 1 | Agent API (`api/`): consent, intake, RAG, safety, scoring, hand-off, reminders, 84 tests, 30 evals | ✅ done |
 | 2 | Demo website + dashboard (`web/`): landing page, live chat with score/safety panel, dashboard | ✅ done |
-| 3 | n8n workflows (`n8n/`) | next |
-| 4 | Deployment: Oracle VM + Vercel (`deploy/`) | |
+| 3 | n8n workflows (`n8n/`): 7 workflows + error handler + HubSpot helper, setup guide, curl tests | ✅ done |
+| 4 | Deployment: Oracle VM + Vercel (`deploy/`) | next |
 | 5 | Voice script, Make mirror, model test, client docs, final case study | |
 
 ## Quick start

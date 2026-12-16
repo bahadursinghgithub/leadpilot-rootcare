@@ -1,0 +1,397 @@
+{
+  "name": "LeadPilot 01 · Lead intake",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 01 · Lead intake\nHair-test form (webhook) or Meta lead ads → clean → **POST /leads** → if new: HubSpot contact + deal, Google Sheet row (name, source, stage only), WhatsApp consent/welcome template.\n\nFacebook trigger is disabled until your Meta app is approved.",
+        "width": 520,
+        "height": 200
+      },
+      "id": "be53627e-e3d6-5d88-9006-4076408d0bd9",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hair-test",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "23eb9b93-02f1-5e04-87e1-6449fac9416c",
+      "name": "Hair-test form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "20a9a49f-6670-5ff7-b524-7940c62d428c"
+    },
+    {
+      "parameters": {
+        "page": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "form": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "e4edc3a7-f9a0-51c2-97c6-20773c9b8dec",
+      "name": "Facebook lead ads",
+      "type": "n8n-nodes-base.facebookLeadAdsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "credentials": {
+        "facebookLeadAdsOAuth2Api": {
+          "id": "",
+          "name": "Facebook lead ads account"
+        }
+      },
+      "disabled": true,
+      "webhookId": "26a1b721-f633-5afb-863a-17c35871320b"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Accepts the hair-test webhook body or a Meta lead ads lead. Only cleans and maps fields.\nconst src = $json.body ?? $json;\nconst fb = src.field_data ? Object.fromEntries(src.field_data.map(f => [f.name, (f.values || [])[0]])) : null;\nconst raw = fb ?? src;\nconst digits = String(raw.phone ?? raw.phone_number ?? '').replace(/\\D/g, '');\nconst email = String(raw.email ?? '').trim().toLowerCase();\nreturn {\n  json: {\n    phone: digits,\n    name: String(raw.name ?? raw.full_name ?? '').trim().slice(0, 80) || null,\n    email: /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email) ? email : null,\n    source: fb ? 'meta_lead_ads' : String(raw.source ?? 'hair_test').slice(0, 40),\n    consent: raw.consent === true || raw.consent === 'true' || raw.consent === 'yes',\n    answers: (raw.answers && typeof raw.answers === 'object') ? raw.answers : {},\n  },\n};"
+      },
+      "id": "5d291720-306d-58d2-a2ee-bfe5d0abe0d8",
+      "name": "Clean form data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $json.phone, name: $json.name, email: $json.email, source: $json.source, consent: $json.consent, answers: $json.answers }) }}"
+      },
+      "id": "8a82489f-7506-5bf0-865f-9e78b84242f8",
+      "name": "POST /leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "07826882-2894-5ac0-950f-7108dc500c6e",
+              "leftValue": "={{ $json.is_new }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0ecb38b9-f4eb-57e1-af64-f3f7172c8ef3",
+      "name": "Is new lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "upsert",
+            "crm": "={{ $json.crm }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "967bd886-f2aa-5dd6-a6d2-1dd755b00582",
+      "name": "HubSpot: contact + deal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $('POST /leads').item.json.crm.name || 'Unknown' }}",
+            "source": "={{ $('POST /leads').item.json.crm.source }}",
+            "stage": "={{ $('POST /leads').item.json.crm.stage }}",
+            "created": "={{ $now.setZone('Asia/Kolkata').toFormat('yyyy-LL-dd HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created",
+              "displayName": "created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a7400029-3566-52ec-a7d7-4de9f2239148",
+      "name": "Sheet: add lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        100
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $('POST /leads').item.json.crm.phone }}",
+        "template": "={{ $('POST /leads').item.json.template }}|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $('POST /leads').item.json.crm.name || 'there' }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "955b0bda-dfdd-58fb-9848-c112af65424a",
+      "name": "WhatsApp: welcome",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        240
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Hair-test form": {
+      "main": [
+        [
+          {
+            "node": "Clean form data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook lead ads": {
+      "main": [
+        [
+          {
+            "node": "Clean form data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean form data": {
+      "main": [
+        [
+          {
+            "node": "POST /leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /leads": {
+      "main": [
+        [
+          {
+            "node": "Is new lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is new lead?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: contact + deal",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sheet: add lead",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WhatsApp: welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

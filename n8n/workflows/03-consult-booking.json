@@ -1,0 +1,338 @@
+{
+  "name": "LeadPilot 03 · Consult booking",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 03 · Consult booking\nCalendly `invitee.created` → **POST /events/booked** → HubSpot stage *Consult booked* → WhatsApp + Gmail confirmation → wait until 1 hour before → WhatsApp reminder.",
+        "width": 520,
+        "height": 170
+      },
+      "id": "bc8c4f87-02d1-58bb-a95d-ef31be58e833",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calendly",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "2bd6fcb0-88e3-5a11-9855-a650852ca374",
+      "name": "Calendly invitee.created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "17f96905-bad8-5fa0-be95-84d84dcc36fb"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Calendly webhook v2 payload. Only booking data is used here.\nconst p = ($json.body ?? $json).payload ?? {};\nconst qa = p.questions_and_answers ?? [];\nconst phoneAnswer = qa.find(q => /phone|whatsapp|mobile/i.test(q.question))?.answer;\nreturn { json: {\n  email: (p.email ?? '').toLowerCase() || null,\n  phone: (p.text_reminder_number ?? phoneAnswer ?? '').replace(/[^\\d+]/g, '') || null,\n  name: p.name ?? null,\n  start_time: p.scheduled_event?.start_time,\n  join_url: p.scheduled_event?.location?.join_url ?? null,\n}};"
+      },
+      "id": "96e52300-389c-5254-87bc-dee77dfa8f71",
+      "name": "Read Calendly event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/events/booked",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $json.email, phone: $json.phone, start_time: $json.start_time }) }}"
+      },
+      "id": "f94b7991-be2d-587e-8bb7-7ea2b7e57e7d",
+      "name": "POST /events/booked",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "upsert",
+            "crm": "={{ $json.crm }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "82b9e2cc-2d12-589c-9959-8effdbc49986",
+      "name": "HubSpot: Consult booked",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $json.crm.phone }}",
+        "template": "consult_confirmed|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.crm.name || 'there' }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ DateTime.fromISO($json.consult_at).setZone('Asia/Kolkata').toFormat('cccc d LLL, h:mm a') }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "d3e94a5a-f6e3-5c61-b193-324a5f69d022",
+      "name": "WhatsApp: confirmation",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        680,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Read Calendly event').item.json.email }}",
+        "subject": "Your free RootCare doctor consultation is booked",
+        "emailType": "text",
+        "message": "=Hi {{ $json.crm.name || 'there' }},\n\nYour free 15-minute video consultation is booked for {{ DateTime.fromISO($json.consult_at).setZone('Asia/Kolkata').toFormat('cccc d LLL, h:mm a') }} (IST).\n\nWhat to keep ready:\n- A quiet place with good light\n- Your hair test answers\n- A list of anything you have already tried for your hair\n- Be ready to show your scalp on camera\n\nYou'll get a WhatsApp reminder 1 hour before.\n\nRootCare care team\n(RootCare is a fictional brand used for a portfolio demo.)",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "375c906d-5515-5e7f-b915-83fa6809c90c",
+      "name": "Gmail: confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        680,
+        140
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ DateTime.fromISO($('POST /events/booked').item.json.consult_at).minus({ hours: 1 }).toISO() }}"
+      },
+      "id": "c0632410-ea93-57cd-ab6e-5345059e6ff2",
+      "name": "Wait until 1 hour before",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        0
+      ],
+      "webhookId": "3ca41f39-6aec-5088-bbb8-b92651686c1e"
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $('POST /events/booked').item.json.crm.phone }}",
+        "template": "consult_reminder|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $('POST /events/booked').item.json.crm.name || 'there' }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "9923c40f-5d3d-5552-afc4-5b96426da500",
+      "name": "WhatsApp: 1-hour reminder",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Calendly invitee.created": {
+      "main": [
+        [
+          {
+            "node": "Read Calendly event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Calendly event": {
+      "main": [
+        [
+          {
+            "node": "POST /events/booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /events/booked": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Consult booked",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WhatsApp: confirmation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail: confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: confirmation": {
+      "main": [
+        [
+          {
+            "node": "Wait until 1 hour before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait until 1 hour before": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: 1-hour reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

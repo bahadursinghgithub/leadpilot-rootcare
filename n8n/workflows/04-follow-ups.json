@@ -1,0 +1,532 @@
+{
+  "name": "LeadPilot 04 · Follow-ups",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 04 · Follow-ups (every 15 min)\n**GET /followups/due** (the API marks items as sent, so no duplicates) → one item each → followup (WhatsApp template + optional Gmail) · no_show · payment_reminder · mark_cold (HubSpot Cold).",
+        "width": 520,
+        "height": 170
+      },
+      "id": "796d40ab-24f3-5d51-8aaa-fa0422431a8a",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "4d4ae0b9-567c-5032-bd87-3341d7b84b4f",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.API_URL }}/followups/due",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "278182a1-9611-562d-98b6-25c928a36838",
+      "name": "GET /followups/due",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "d8aaee69-bc02-5b20-b85a-7cd9f1e49263",
+      "name": "One item per follow-up",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "20d7a869-5ca1-5cbe-bed2-241d715c1a0e",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "followup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "followup"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "301caa7d-48e3-5fec-a7d3-37638d7f38cf",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "no_show",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "no_show"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "31f570e5-6266-5560-9db3-4466a1b3bf07",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "payment_reminder",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "payment_reminder"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4abedb24-23f9-5512-a333-445e9569df7b",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "mark_cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mark_cold"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cdc7fc3d-abec-57d2-a38c-16dbb7db192c",
+      "name": "Follow-up type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "={{ $json.template }}|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.name || 'there' }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "6e83fe1b-b5ad-5800-b7c3-5c9d8364e218",
+      "name": "WhatsApp: test reminder",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -160
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "468f4252-0bc6-513d-a3b6-34fa47dcdb00",
+              "leftValue": "={{ $('One item per follow-up').item.json.send_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1d097fc-0bc7-5d7e-9d04-925d25ca7695",
+      "name": "Also email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('One item per follow-up').item.json.email }}",
+        "subject": "Your RootCare hair test is waiting",
+        "emailType": "text",
+        "message": "=Hi {{ $('One item per follow-up').item.json.name || 'there' }},\n\nYou started the free RootCare hair test. It takes about 2 minutes to finish, and then you can book a free doctor video consultation.\n\nJust reply to our WhatsApp message to continue.\n\nRootCare care team",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8627b319-a0d6-584d-b836-5036efd29a6d",
+      "name": "Gmail: test reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        -160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "consult_missed|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.name || 'there' }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "7625e703-10af-5e25-b3ed-f0afd0c0ea39",
+      "name": "WhatsApp: missed consult",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "payment_reminder|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.name || 'there' }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.kit }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "189b548e-0c5a-5259-910a-8afbce43e09c",
+      "name": "WhatsApp: payment reminder",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        900,
+        140
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "upsert",
+            "crm": "={{ $json }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "1ba61d69-42f6-5125-8575-b1461a08e757",
+      "name": "HubSpot: Cold",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        280
+      ]
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "GET /followups/due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /followups/due": {
+      "main": [
+        [
+          {
+            "node": "One item per follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per follow-up": {
+      "main": [
+        [
+          {
+            "node": "Follow-up type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up type": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: test reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: missed consult",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: payment reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot: Cold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: test reminder": {
+      "main": [
+        [
+          {
+            "node": "Also email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Also email?": {
+      "main": [
+        [
+          {
+            "node": "Gmail: test reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "entity": "event",
+  "account_id": "acc_TestAccount00",
+  "event": "payment_link.paid",
+  "contains": ["payment_link", "order", "payment"],
+  "payload": {
+    "payment_link": {
+      "entity": {
+        "id": "plink_Test0000000001",
+        "amount": 149900,
+        "amount_paid": 149900,
+        "currency": "INR",
+        "status": "paid",
+        "short_url": "https://rzp.io/i/test123",
+        "customer": { "contact": "+919876543210" },
+        "notes": { "phone": "+919876543210", "kit": "Hair Strength" }
+      }
+    },
+    "payment": {
+      "entity": {
+        "id": "pay_Test0000000001",
+        "amount": 149900,
+        "currency": "INR",
+        "status": "captured",
+        "method": "upi"
+      }
+    }
+  },
+  "created_at": 1797400000
+}

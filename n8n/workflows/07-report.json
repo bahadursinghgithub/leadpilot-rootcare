@@ -1,0 +1,306 @@
+{
+  "name": "LeadPilot 07 · Daily report",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 07 · Daily report (19:00 IST)\n**GET /metrics** → Slack #daily-report → Sheet \"Daily\".",
+        "width": 420,
+        "height": 130
+      },
+      "id": "cfc486f0-413e-5e74-bf76-5fbbe40b3b79",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 19 * * *"
+            }
+          ]
+        }
+      },
+      "id": "32069b55-87db-5227-9d2b-6fc5631b3e19",
+      "name": "Daily 19:00 IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.API_URL }}/metrics",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "928a5038-425c-50d7-8860-90a5c9d36468",
+      "name": "GET /metrics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $json;\nconst s = m.by_stage ?? {};\nconst inr = n => '₹' + Number(n ?? 0).toLocaleString('en-IN');\nconst text = [\n  `*LeadPilot daily report · ${$now.setZone('Asia/Kolkata').toFormat('d LLL yyyy')}*`,\n  `Leads: *${m.leads}* · hot ${m.hot} · warm ${m.warm} · cold ${m.cold}`,\n  `Qualified: *${m.qualified}* · consults booked ${s.consult_booked ?? 0} · done ${s.consult_done ?? 0}`,\n  `Orders: *${m.orders}* · revenue *${inr(m.revenue_inr)}* · payment pending ${s.payment_pending ?? 0}`,\n  `Hand-offs: ${m.handoffs} · AI calls: ${m.llm_calls} (errors ${m.llm_errors})`,\n  `AI cost: ${inr(Math.round(m.cost_inr))} · per qualified lead: ${m.cost_per_qualified_lead_inr == null ? '—' : '₹' + m.cost_per_qualified_lead_inr.toFixed(2)}`,\n].join('\\n');\nreturn { json: { ...m, text, date: $now.setZone('Asia/Kolkata').toISODate() } };"
+      },
+      "id": "12dc6b6c-ac49-5b6e-895f-076e0443a49f",
+      "name": "Format report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "daily-report",
+          "mode": "name"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "ae9cc664-681e-5b99-b820-f5ac14fda68c",
+      "name": "Slack #daily-report",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        -80
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Daily",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "leads": "={{ $json.leads }}",
+            "hot": "={{ $json.hot }}",
+            "qualified": "={{ $json.qualified }}",
+            "handoffs": "={{ $json.handoffs }}",
+            "orders": "={{ $json.orders }}",
+            "revenue_inr": "={{ $json.revenue_inr }}",
+            "llm_calls": "={{ $json.llm_calls }}",
+            "cost_inr": "={{ $json.cost_inr }}",
+            "cost_per_qualified_lead_inr": "={{ $json.cost_per_qualified_lead_inr }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leads",
+              "displayName": "leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hot",
+              "displayName": "hot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "qualified",
+              "displayName": "qualified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoffs",
+              "displayName": "handoffs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "orders",
+              "displayName": "orders",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "revenue_inr",
+              "displayName": "revenue_inr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_calls",
+              "displayName": "llm_calls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_inr",
+              "displayName": "cost_inr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_per_qualified_lead_inr",
+              "displayName": "cost_per_qualified_lead_inr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7574fa06-0d1c-51fd-8005-7d8a6d8f2e15",
+      "name": "Sheet: Daily",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Daily 19:00 IST": {
+      "main": [
+        [
+          {
+            "node": "GET /metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET /metrics": {
+      "main": [
+        [
+          {
+            "node": "Format report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format report": {
+      "main": [
+        [
+          {
+            "node": "Slack #daily-report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sheet: Daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

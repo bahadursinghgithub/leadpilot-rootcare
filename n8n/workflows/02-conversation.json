@@ -1,0 +1,773 @@
+{
+  "name": "LeadPilot 02 · Conversation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 02 · Conversation\nWhatsApp message → **POST /agent/reply** → send the reply → run each action:\ncrm_update / crm_delete → HubSpot helper · hot_lead → #hot-leads · handoff & forward_to_human → #handoff (with Release link) · doctor_queue → #doctor-queue.\n\nSecond trigger: the Release link (GET /webhook/release-lead) gives the chat back to the bot.",
+        "width": 560,
+        "height": 230
+      },
+      "id": "72566291-c824-5594-9aab-4eedc58311d8",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ]
+      },
+      "id": "6c3e1ea1-e54b-501f-8aae-ec2e27dbdc2d",
+      "name": "WhatsApp trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "",
+          "name": "WhatsApp OAuth account"
+        }
+      },
+      "webhookId": "3ad4b7fb-c30a-537f-b971-507e73133741"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Keep incoming customer messages; ignore delivery/read status updates.\nconst value = $json.value ?? $json;\nconst out = [];\nfor (const m of value.messages ?? []) {\n  const contact = (value.contacts ?? []).find(c => c.wa_id === m.from);\n  const text = m.type === 'text' ? m.text.body\n    : m.type === 'button' ? m.button.text\n    : m.type === 'interactive' ? (m.interactive.button_reply?.title ?? m.interactive.list_reply?.title ?? '')\n    : '';\n  out.push({ json: {\n    phone: m.from,\n    name: contact?.profile?.name ?? null,\n    // Photos, voice notes etc. are not processed (scalp photos go through the private upload flow only).\n    text: text || '[non-text message]',\n  }});\n}\nreturn out;"
+      },
+      "id": "5a658d49-410a-572f-a1f4-a25fa81933c8",
+      "name": "Text messages only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/agent/reply",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $json.phone, text: $json.text.slice(0, 2000), name: $json.name }) }}"
+      },
+      "id": "3be02036-9f0a-56b4-bbce-aef499b2ee43",
+      "name": "POST /agent/reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ed5517d2-99b1-5c05-9fbc-3a9fb1b044bf",
+              "leftValue": "={{ $json.reply }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "30ea7eb6-7f34-56d9-8164-2eadb546c0d9",
+      "name": "Has reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $('Text messages only').item.json.phone }}",
+        "textBody": "={{ $json.reply }}",
+        "additionalFields": {}
+      },
+      "id": "4149e914-1e07-54ac-aba7-ff5cf81285a0",
+      "name": "WhatsApp: send reply",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -140
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "actions",
+        "options": {}
+      },
+      "id": "2fdbb702-219b-53d5-8c37-aa0cb99c1c0b",
+      "name": "One item per action",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ad065faa-c941-5228-beeb-c9fa37915fe6",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "crm_update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "crm_update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3f30440a-c061-5ce8-9268-9c42d312fe47",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "hot_lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "hot_lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c72e3b13-0dee-529c-bbdf-65484cc56619",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "handoff",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "handoff"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cd3bc46c-039b-59ba-904d-a4e07704adda",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "doctor_queue",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "doctor_queue"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8b5e97d2-6673-5a94-9ce5-86694083c756",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "forward_to_human",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "forward_to_human"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "356a8d2e-dd05-5f12-b87b-3f78f3ab4ea1",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "crm_delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "crm_delete"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3a13e3a4-0869-5512-b1e1-ffff380e1655",
+      "name": "Action type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "upsert",
+            "crm": "={{ $json.data }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "f0ae6479-ea50-5717-9dd9-fc54d8b8f6b2",
+      "name": "HubSpot: update",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "hot-leads",
+          "mode": "name"
+        },
+        "text": "=:fire: Hot lead: *{{ $json.data.name || 'Unknown' }}* ({{ $json.data.phone }}) · score {{ $json.data.score }} · stage {{ $json.data.stage }} · intake {{ $json.data.intake_progress }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "5b15bc3f-8337-5ac8-ba29-77018f2d4e97",
+      "name": "Slack #hot-leads",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        20
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "handoff",
+          "mode": "name"
+        },
+        "text": "=:raising_hand: Hand-off ({{ $json.data.reason }}) · *{{ $json.data.name || 'Unknown' }}* {{ $json.data.phone }}\n> {{ $json.data.message }}\nReply on WhatsApp Business, then <{{ $env.N8N_PUBLIC_URL }}/webhook/release-lead?phone={{ encodeURIComponent($json.data.phone) }}&token={{ $env.RELEASE_TOKEN }}|Release to bot>",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "ccac02b3-d2e2-5d06-970e-104688e2d2ad",
+      "name": "Slack #handoff",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        180
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "doctor-queue",
+          "mode": "name"
+        },
+        "text": "=:stethoscope: Doctor review needed · *{{ $json.data.name || 'Unknown' }}* {{ $json.data.phone }}\n> {{ $json.data.message }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "061652f1-c867-5cd6-bfb9-92a42b9c0fbf",
+      "name": "Slack #doctor-queue",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "handoff",
+          "mode": "name"
+        },
+        "text": "=:speech_balloon: New message from paused chat *{{ $json.data.name || 'Unknown' }}* {{ $json.data.phone }}\n> {{ $json.data.message }}\n<{{ $env.N8N_PUBLIC_URL }}/webhook/release-lead?phone={{ encodeURIComponent($json.data.phone) }}&token={{ $env.RELEASE_TOKEN }}|Release to bot>",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "65576415-7e49-571d-8979-77942346024b",
+      "name": "Slack #handoff (forward)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        500
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "delete",
+            "crm": "={{ $json.data }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "822db672-35b8-5862-a033-bbf8dc463b99",
+      "name": "HubSpot: delete contact",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "release-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "67ae9e6c-97db-5408-8fe8-b1d47af849b0",
+      "name": "Release link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        860
+      ],
+      "webhookId": "0d482c43-163c-5ab7-b648-d97c49c3e891"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// The link is only valid with the shared RELEASE_TOKEN (set in n8n's environment).\nconst q = $json.query ?? {};\nif (!q.token || q.token !== $env.RELEASE_TOKEN) throw new Error('Invalid release token');\nreturn { json: { phone: String(q.phone ?? '').replace(/[^\\d+]/g, '') } };"
+      },
+      "id": "d76f2033-2a0f-596d-9131-59e0dda1d435",
+      "name": "Check token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/leads/{{ encodeURIComponent($json.phone) }}/release",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "76b103b1-c8bc-52de-9f74-9b0622892fc2",
+      "name": "POST /leads/{phone}/release",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        860
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Done: the assistant is answering this customer again. You can close this tab.",
+        "options": {}
+      },
+      "id": "13b13d0b-8179-567a-81e4-b98e22c4c6f0",
+      "name": "Say released",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        860
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp trigger": {
+      "main": [
+        [
+          {
+            "node": "Text messages only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text messages only": {
+      "main": [
+        [
+          {
+            "node": "POST /agent/reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /agent/reply": {
+      "main": [
+        [
+          {
+            "node": "Has reply?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One item per action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has reply?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per action": {
+      "main": [
+        [
+          {
+            "node": "Action type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action type": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack #hot-leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack #handoff",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack #doctor-queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack #handoff (forward)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot: delete contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release link": {
+      "main": [
+        [
+          {
+            "node": "Check token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check token": {
+      "main": [
+        [
+          {
+            "node": "POST /leads/{phone}/release",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /leads/{phone}/release": {
+      "main": [
+        [
+          {
+            "node": "Say released",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

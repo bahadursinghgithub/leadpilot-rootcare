@@ -1,0 +1,634 @@
+{
+  "name": "LeadPilot 05 · Payment",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 05 · Payment\n**A.** Doctor picked the kit → Razorpay payment link (test mode) → WhatsApp link → **POST /events/payment-link-sent**.\n**B.** Razorpay `payment_link.paid` webhook (signature checked) → **POST /events/paid** → HubSpot Won → Sheet → #orders → start 06 onboarding.\n\nThe AI never picks the kit.",
+        "width": 560,
+        "height": 220
+      },
+      "id": "204b063a-23de-5f4c-b447-f2b815341075",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "doctor-picked-kit",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "2793a792-e2bb-5622-9f2c-91457f1dcf13",
+      "name": "Doctor picked kit",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "1e1adb4b-1e37-590d-b940-03275efe30a1"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Doctor form: { phone, kit, amount_inr }. Basic checks only; the doctor decides the kit.\nconst b = $json.body ?? $json;\nconst amount = Number(b.amount_inr);\nif (!b.phone || !b.kit || !Number.isInteger(amount) || amount <= 0) throw new Error('phone, kit and amount_inr are required');\nreturn { json: { phone: String(b.phone).replace(/[^\\d+]/g, ''), kit: String(b.kit), amount_inr: amount } };"
+      },
+      "id": "69ba2147-69c7-5af1-8af2-b06aa73cb745",
+      "name": "Check kit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.razorpay.com/v1/payment_links",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ amount: $json.amount_inr * 100, currency: 'INR', accept_partial: false, description: 'RootCare ' + $json.kit + ' (30-day supply)', customer: { contact: $json.phone }, notify: { sms: false, email: false }, reminder_enable: false, notes: { phone: $json.phone, kit: $json.kit } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "8cf62ff3-d995-5df0-aff4-80b939eccb8c",
+      "name": "Razorpay: create payment link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Razorpay test keys"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $('Check kit').item.json.phone }}",
+        "template": "payment_link|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $('Check kit').item.json.kit }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.short_url }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "b4034726-5aef-5d1f-9e24-0b34afbe7119",
+      "name": "WhatsApp: payment link",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/events/payment-link-sent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $('Check kit').item.json.phone, kit: $('Check kit').item.json.kit, amount_inr: $('Check kit').item.json.amount_inr, link: $('Razorpay: create payment link').item.json.short_url }) }}"
+      },
+      "id": "d0480f3f-bcfa-55fe-9edb-f52b4a269ff9",
+      "name": "POST /events/payment-link-sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "razorpay-paid",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "bcb78699-f9f9-53b7-ba7b-b547b12f0d2a",
+      "name": "Razorpay webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        360
+      ],
+      "webhookId": "38a7e352-1aca-5f12-b768-3c64efa1c45c"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Verify X-Razorpay-Signature: HMAC-SHA256 of the raw body with RAZORPAY_WEBHOOK_SECRET.\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto and the webhook option \"Raw Body\" (already on).\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst expected = crypto.createHmac('sha256', $env.RAZORPAY_WEBHOOK_SECRET || '').update(raw).digest('hex');\nconst got = String(item.json.headers?.['x-razorpay-signature'] ?? '');\nif (got.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected))) {\n  throw new Error('Invalid Razorpay signature');\n}\nconst body = JSON.parse(raw);\nif (body.event !== 'payment_link.paid') return [];\nconst link = body.payload.payment_link.entity;\nconst payment = body.payload.payment?.entity ?? {};\nreturn [{ json: {\n  phone: link.notes?.phone ?? link.customer?.contact,\n  kit: link.notes?.kit ?? 'Kit',\n  amount_inr: Math.round((payment.amount ?? link.amount_paid ?? link.amount) / 100),\n  payment_id: payment.id ?? link.id,\n}}];"
+      },
+      "id": "d8c82b85-2fe4-53f1-8840-f2ff98641c64",
+      "name": "Verify signature + read payment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/events/paid",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $json.phone, kit: $json.kit, amount_inr: $json.amount_inr, payment_id: $json.payment_id }) }}"
+      },
+      "id": "93b29c17-7145-5de0-a3a8-74f8d80db196",
+      "name": "POST /events/paid",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        360
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3b4572dd-944a-52cd-a6ed-f2a53394d104",
+              "leftValue": "={{ $json.duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fdbdadd7-207b-5abb-ac58-dfbbf8e0d591",
+      "name": "First time?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "upsert",
+            "crm": "={{ $json.crm }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "0fe57afa-ac83-5cbe-937c-4801f6d32853",
+      "name": "HubSpot: Won",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.GOOGLE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "name": "={{ $json.crm.name || 'Unknown' }}",
+            "kit": "={{ $('Verify signature + read payment').item.json.kit }}",
+            "amount_inr": "={{ $('Verify signature + read payment').item.json.amount_inr }}",
+            "stage": "={{ $json.crm.stage }}",
+            "paid": "={{ $now.setZone('Asia/Kolkata').toFormat('yyyy-LL-dd HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kit",
+              "displayName": "kit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_inr",
+              "displayName": "amount_inr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paid",
+              "displayName": "paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d689439b-5177-5951-b81a-49bc0c917f4f",
+      "name": "Sheet: add order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        360
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "orders",
+          "mode": "name"
+        },
+        "text": "=:tada: New order · {{ $('Verify signature + read payment').item.json.kit }} · ₹{{ $('Verify signature + read payment').item.json.amount_inr }} · {{ $json.crm.name || 'Unknown' }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "a98a7645-280a-5f40-a9ec-49003e2b9542",
+      "name": "Slack #orders",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        500
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_06_ONBOARDING_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 06 · Onboarding + refills"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.crm.phone }}",
+            "name": "={{ $json.crm.name }}",
+            "email": "={{ $json.crm.email }}",
+            "kit": "={{ $('Verify signature + read payment').item.json.kit }}",
+            "order_id": "={{ $json.order_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kit",
+              "displayName": "kit",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "377a3bcd-f685-597e-8f8b-71247237b6c5",
+      "name": "Start 06 onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        640
+      ]
+    }
+  ],
+  "connections": {
+    "Doctor picked kit": {
+      "main": [
+        [
+          {
+            "node": "Check kit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check kit": {
+      "main": [
+        [
+          {
+            "node": "Razorpay: create payment link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Razorpay: create payment link": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: payment link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: payment link": {
+      "main": [
+        [
+          {
+            "node": "POST /events/payment-link-sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Razorpay webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify signature + read payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature + read payment": {
+      "main": [
+        [
+          {
+            "node": "POST /events/paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /events/paid": {
+      "main": [
+        [
+          {
+            "node": "First time?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First time?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Won",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sheet: add order",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack #orders",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Start 06 onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
