@@ -7,7 +7,7 @@
         "width": 420,
         "height": 130
       },
-      "id": "cfc486f0-413e-5e74-bf76-5fbbe40b3b79",
+      "id": "72085587-cc1b-54e3-b4e4-d1ed93db4c41",
       "name": "Note 0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -27,7 +27,7 @@
           ]
         }
       },
-      "id": "32069b55-87db-5227-9d2b-6fc5631b3e19",
+      "id": "f0c1c45f-410b-5a44-9f3a-05c0c85ee486",
       "name": "Daily 19:00 IST",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -46,7 +46,7 @@
           "timeout": 30000
         }
       },
-      "id": "928a5038-425c-50d7-8860-90a5c9d36468",
+      "id": "dc34dbac-2cd2-59cc-8247-541a68dd9b31",
       "name": "GET /metrics",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -69,7 +69,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "const m = $json;\nconst s = m.by_stage ?? {};\nconst inr = n => '₹' + Number(n ?? 0).toLocaleString('en-IN');\nconst text = [\n  `*LeadPilot daily report · ${$now.setZone('Asia/Kolkata').toFormat('d LLL yyyy')}*`,\n  `Leads: *${m.leads}* · hot ${m.hot} · warm ${m.warm} · cold ${m.cold}`,\n  `Qualified: *${m.qualified}* · consults booked ${s.consult_booked ?? 0} · done ${s.consult_done ?? 0}`,\n  `Orders: *${m.orders}* · revenue *${inr(m.revenue_inr)}* · payment pending ${s.payment_pending ?? 0}`,\n  `Hand-offs: ${m.handoffs} · AI calls: ${m.llm_calls} (errors ${m.llm_errors})`,\n  `AI cost: ${inr(Math.round(m.cost_inr))} · per qualified lead: ${m.cost_per_qualified_lead_inr == null ? '—' : '₹' + m.cost_per_qualified_lead_inr.toFixed(2)}`,\n].join('\\n');\nreturn { json: { ...m, text, date: $now.setZone('Asia/Kolkata').toISODate() } };"
       },
-      "id": "12dc6b6c-ac49-5b6e-895f-076e0443a49f",
+      "id": "83e9af92-b4ab-5505-a4d8-ef538e792223",
       "name": "Format report",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -91,7 +91,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "ae9cc664-681e-5b99-b820-f5ac14fda68c",
+      "id": "49a5c84e-6384-5a1d-8ee3-39b1145979d1",
       "name": "Slack #daily-report",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
@@ -232,7 +232,7 @@
         },
         "options": {}
       },
-      "id": "7574fa06-0d1c-51fd-8005-7d8a6d8f2e15",
+      "id": "d993ebe6-e677-56d8-b9d2-2df0935faaea",
       "name": "Sheet: Daily",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,

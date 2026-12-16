@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import schedules
+from . import schedules, voice
 from .agent import AgentDeps, action, handle_message
 from .config import Settings, get_settings
 from .llm import LLMRouter, extract_facts
@@ -60,6 +60,16 @@ class PaymentLinkIn(BaseModel):
     kit: str
     amount_inr: int = Field(gt=0)
     link: str | None = None
+
+
+class VoiceResultIn(BaseModel):
+    phone: str
+    wants_new_slot: str | None = None
+    preferred_time: str | None = Field(default=None, max_length=200)
+    asked_medical_question: bool = False
+    do_not_call: bool = False
+    reached_voicemail: bool = False
+    customer_transcript: str | None = Field(default=None, max_length=8000)
 
 
 class PaidIn(BaseModel):
@@ -237,6 +247,37 @@ def create_app(deps: AgentDeps | None = None) -> FastAPI:
         lead.checkins_sent = []
         deps.repo.update_lead(lead)
         return {"crm": lead.crm_summary(), "order_id": order.id, "duplicate": False}
+
+    @app.post("/voice/no-show-script", dependencies=key)
+    def voice_script(body: PhoneIn) -> dict[str, Any]:
+        lead = lead_by_phone(body.phone)
+        if lead.opted_out or "voice_do_not_call" in lead.followups_sent:
+            raise HTTPException(409, "Lead does not want calls")
+        if lead.consult_status != "no_show":
+            raise HTTPException(409, "Only leads who missed their consultation get a voice call")
+        if "voice_call" in lead.followups_sent:
+            raise HTTPException(409, "Already called once")
+        lead.followups_sent.append("voice_call")
+        lead.updated_at = utcnow()
+        deps.repo.update_lead(lead)
+        return voice.no_show_script(lead, settings.booking_url)
+
+    @app.post("/voice/call-result", dependencies=key)
+    def voice_result(body: VoiceResultIn) -> dict[str, Any]:
+        lead = lead_by_phone(body.phone)
+        result = voice.read_result(body.model_dump(exclude={"phone"}))
+        steps = voice.next_steps(result)
+        if result["do_not_call"]:
+            lead.followups_sent.append("voice_do_not_call")
+        if "mark_lost" in steps:
+            lead.stage = "lost"
+        lead.updated_at = utcnow()
+        deps.repo.update_lead(lead)
+        actions = [action("crm_update", lead)]
+        if "doctor_queue" in steps:
+            actions.append(action("doctor_queue", lead, reason="voice_call", severe=result["severe"]))
+        return {"result": result, "next_steps": steps, "booking_url": settings.booking_url,
+                "actions": actions, "crm": lead.crm_summary()}
 
     @app.get("/followups/due", dependencies=key)
     def followups() -> dict[str, Any]:

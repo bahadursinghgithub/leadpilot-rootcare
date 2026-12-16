@@ -426,6 +426,338 @@
         900,
         280
       ]
+    },
+    {
+      "parameters": {
+        "content": "### Optional · AI voice call for no-shows (disabled)\n**POST /voice/no-show-script** (one call per lead, never if opted out) → Vapi call with your saved assistant.\nVapi posts the end-of-call report to `/webhook/voice-result` → **POST /voice/call-result** → the API decides: booking link, lost, doctor queue.\nSetup: api/README.md → *Voice agent*.",
+        "width": 620,
+        "height": 170
+      },
+      "id": "204b063a-23de-5f4c-b447-f2b815341075",
+      "name": "Note 11",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/voice/no-show-script",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $json.phone }) }}"
+      },
+      "id": "2793a792-e2bb-5622-9f2c-91457f1dcf13",
+      "name": "POST /voice/no-show-script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ assistantId: $env.VAPI_ASSISTANT_ID, phoneNumberId: $env.VAPI_PHONE_NUMBER_ID, customer: { number: $('One item per follow-up').item.json.phone }, assistantOverrides: { firstMessage: $json.lines.opening, variableValues: { first_name: $json.first_name, booking_url_note: 'sent on WhatsApp' } } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "69ba2147-69c7-5af1-8af2-b06aa73cb745",
+      "name": "Vapi: start call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Vapi API key"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voice-result",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "8cf62ff3-d995-5df0-aff4-80b939eccb8c",
+      "name": "Voice call result",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        560
+      ],
+      "webhookId": "57f09309-c29c-5579-8766-53da7f83ca5d",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Vapi end-of-call report. The shared secret you set on the assistant's server URL arrives as x-vapi-secret.\nconst item = $input.first().json;\nconst h = item.headers ?? {};\nif (!$env.VOICE_WEBHOOK_SECRET || h['x-vapi-secret'] !== $env.VOICE_WEBHOOK_SECRET) throw new Error('Invalid voice secret');\nconst m = item.body?.message ?? {};\nif (m.type !== 'end-of-call-report') return [];\nconst data = m.analysis?.structuredData ?? {};\n// Only the customer's own words, for the API's yes/no check. Not stored, not sent to Slack.\nconst said = String(m.artifact?.transcript ?? m.transcript ?? '').split('\\n')\n  .filter(l => /^(user|customer):/i.test(l.trim())).map(l => l.replace(/^[^:]+:/, '').trim()).join(' ');\nreturn [{ json: { phone: m.customer?.number ?? m.call?.customer?.number, ...data,\n  reached_voicemail: data.reached_voicemail ?? m.endedReason === 'voicemail', customer_transcript: said.slice(0, 4000) } }];"
+      },
+      "id": "b4034726-5aef-5d1f-9e24-0b34afbe7119",
+      "name": "Check secret + read result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/voice/call-result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "d0480f3f-bcfa-55fe-9edb-f52b4a269ff9",
+      "name": "POST /voice/call-result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        560
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "LeadPilot API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bcb78699-f9f9-53b7-ba7b-b547b12f0d2a",
+              "leftValue": "={{ $json.next_steps.includes('send_booking_link') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d8c82b85-2fe4-53f1-8840-f2ff98641c64",
+      "name": "Send booking link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $json.crm.phone }}",
+        "template": "consult_rebook|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.crm.name || 'there' }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.booking_url }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "93b29c17-7145-5de0-a3a8-74f8d80db196",
+      "name": "WhatsApp: rebook link",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        900,
+        480
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_08_HUBSPOT_SYNC_ID",
+          "mode": "id",
+          "cachedResultName": "LeadPilot 08 · HubSpot sync (helper)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "op": "upsert",
+            "crm": "={{ $json.crm }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "op",
+              "displayName": "op",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "type": "object",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "3b4572dd-944a-52cd-a6ed-f2a53394d104",
+      "name": "HubSpot: voice result",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fdbdadd7-207b-5abb-ac58-dfbbf8e0d591",
+              "leftValue": "={{ $('POST /voice/call-result').item.json.next_steps.includes('doctor_queue') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0fe57afa-ac83-5cbe-937c-4801f6d32853",
+      "name": "Medical question?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "doctor-queue",
+          "mode": "name"
+        },
+        "text": "=:telephone_receiver: A customer asked a medical question on the no-show call{{ $('POST /voice/call-result').item.json.result.severe ? ' (serious: side effect / pain / allergy)' : '' }}. Lead {{ $('POST /voice/call-result').item.json.crm.lead_id }}, {{ $('POST /voice/call-result').item.json.crm.name || 'no name' }}. Please call back from the doctor team.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "d689439b-5177-5951-b81a-49bc0c917f4f",
+      "name": "Slack: #doctor-queue (voice)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        680
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
     }
   ],
   "connections": {
@@ -510,6 +842,99 @@
         [
           {
             "node": "Gmail: test reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: missed consult": {
+      "main": [
+        [
+          {
+            "node": "POST /voice/no-show-script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /voice/no-show-script": {
+      "main": [
+        [
+          {
+            "node": "Vapi: start call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice call result": {
+      "main": [
+        [
+          {
+            "node": "Check secret + read result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check secret + read result": {
+      "main": [
+        [
+          {
+            "node": "POST /voice/call-result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /voice/call-result": {
+      "main": [
+        [
+          {
+            "node": "Send booking link?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HubSpot: voice result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send booking link?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: rebook link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: voice result": {
+      "main": [
+        [
+          {
+            "node": "Medical question?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Medical question?": {
+      "main": [
+        [
+          {
+            "node": "Slack: #doctor-queue (voice)",
             "type": "main",
             "index": 0
           }

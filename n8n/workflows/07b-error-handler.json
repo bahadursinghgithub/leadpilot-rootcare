@@ -7,7 +7,7 @@
         "width": 420,
         "height": 130
       },
-      "id": "b3b74266-b762-59a3-90b5-d5dbcfc8ccfa",
+      "id": "947365bc-d889-5e8e-bcc4-7fe5bb8dd29b",
       "name": "Note 0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -18,7 +18,7 @@
     },
     {
       "parameters": {},
-      "id": "4af1c549-b0a1-5646-8698-040bd0e57854",
+      "id": "41470d70-9cb0-5de4-ae89-0f5d588b867e",
       "name": "On workflow error",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
@@ -40,7 +40,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "a65090e5-ec13-5672-805a-c86df08ae3fc",
+      "id": "f65dac97-f7a2-53e6-b78d-cc85addceec7",
       "name": "Slack #alerts",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,

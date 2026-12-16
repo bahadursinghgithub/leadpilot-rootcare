@@ -411,6 +411,58 @@ def wf04() -> None:
                            "HubSpot: Cold"]):
         wf.link("Follow-up type", n, i)
     wf.chain("WhatsApp: test reminder", "Also email?", "Gmail: test reminder")
+
+    # Optional AI voice call for no-shows (disabled: Vapi is a paid service after its free trial credits).
+    wf.sticky("### Optional · AI voice call for no-shows (disabled)\n**POST /voice/no-show-script** (one call per "
+              "lead, never if opted out) → Vapi call with your saved assistant.\nVapi posts the end-of-call report "
+              "to `/webhook/voice-result` → **POST /voice/call-result** → the API decides: booking link, lost, "
+              "doctor queue.\nSetup: api/README.md → *Voice agent*.", (1120, -40), 620, 170)
+    api(wf, "POST /voice/no-show-script", "POST", "/voice/no-show-script", (1120, 160), "{ phone: $json.phone }")
+    wf.nodes[-1]["disabled"] = True
+    wf.add("Vapi: start call", "n8n-nodes-base.httpRequest", 4.2, {
+        "method": "POST", "url": "https://api.vapi.ai/call",
+        "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+        "sendBody": True, "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ assistantId: $env.VAPI_ASSISTANT_ID, phoneNumberId: $env.VAPI_PHONE_NUMBER_ID, "
+                    "customer: { number: $('One item per follow-up').item.json.phone }, "
+                    "assistantOverrides: { firstMessage: $json.lines.opening, "
+                    "variableValues: { first_name: $json.first_name, booking_url_note: 'sent on WhatsApp' } } }) }}",
+        "options": {"timeout": 30000},
+    }, (1340, 160), {"httpHeaderAuth": "Vapi API key"}, disabled=True)
+    wf.chain("WhatsApp: missed consult", "POST /voice/no-show-script", "Vapi: start call")
+
+    webhook(wf, "Voice call result", "voice-result", (0, 560))
+    wf.nodes[-1]["disabled"] = True
+    code(wf, "Check secret + read result", r"""
+// Vapi end-of-call report. The shared secret you set on the assistant's server URL arrives as x-vapi-secret.
+const item = $input.first().json;
+const h = item.headers ?? {};
+if (!$env.VOICE_WEBHOOK_SECRET || h['x-vapi-secret'] !== $env.VOICE_WEBHOOK_SECRET) throw new Error('Invalid voice secret');
+const m = item.body?.message ?? {};
+if (m.type !== 'end-of-call-report') return [];
+const data = m.analysis?.structuredData ?? {};
+// Only the customer's own words, for the API's yes/no check. Not stored, not sent to Slack.
+const said = String(m.artifact?.transcript ?? m.transcript ?? '').split('\n')
+  .filter(l => /^(user|customer):/i.test(l.trim())).map(l => l.replace(/^[^:]+:/, '').trim()).join(' ');
+return [{ json: { phone: m.customer?.number ?? m.call?.customer?.number, ...data,
+  reached_voicemail: data.reached_voicemail ?? m.endedReason === 'voicemail', customer_transcript: said.slice(0, 4000) } }];
+""", (220, 560), mode="runOnceForAllItems")
+    api(wf, "POST /voice/call-result", "POST", "/voice/call-result", (440, 560), "$json")
+    if_node(wf, "Send booking link?", cond("={{ $json.next_steps.includes('send_booking_link') }}", "boolean", "true",
+                                           single=True), (660, 500))
+    wa_template(wf, "WhatsApp: rebook link", "={{ $json.crm.phone }}", "consult_rebook|en",
+                ["={{ $json.crm.name || 'there' }}", "={{ $json.booking_url }}"], (900, 480))
+    hubspot(wf, "HubSpot: voice result", "upsert", (660, 680), crm="={{ $json.crm }}")
+    if_node(wf, "Medical question?", cond("={{ $('POST /voice/call-result').item.json.next_steps.includes('doctor_queue') }}", "boolean", "true",
+                                          single=True), (880, 680))
+    slack(wf, "Slack: #doctor-queue (voice)", "doctor-queue",
+          "=:telephone_receiver: A customer asked a medical question on the no-show call{{ $('POST /voice/call-result').item.json.result.severe ? ' (serious: side effect / pain / allergy)' : '' }}. "
+          "Lead {{ $('POST /voice/call-result').item.json.crm.lead_id }}, {{ $('POST /voice/call-result').item.json.crm.name || 'no name' }}. Please call back from the doctor team.",
+          (1100, 680))
+    wf.chain("Voice call result", "Check secret + read result", "POST /voice/call-result", "Send booking link?",
+             "WhatsApp: rebook link")
+    wf.link("POST /voice/call-result", "HubSpot: voice result")
+    wf.chain("HubSpot: voice result", "Medical question?", "Slack: #doctor-queue (voice)")
     wf.dump("04-follow-ups.json")
 
 

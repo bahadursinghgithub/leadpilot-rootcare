@@ -100,6 +100,7 @@ re-select them on every node.
 | `Gmail account` | Gmail OAuth2 | Scope `gmail.send` |
 | `Notion account` | Notion API | Internal integration secret; share the Orders database with the integration |
 | `Razorpay test keys` | Basic Auth | User = `rzp_test_...` key ID, Password = key secret (**test mode**) |
+| `Vapi API key` | Header Auth | Only for the optional no-show voice call: Name `Authorization`, Value `Bearer <Vapi private key>` |
 | `Facebook lead ads account` | Facebook Lead Ads OAuth2 | Only when you enable lead ads (`leads_retrieval`, `pages_manage_ads`) |
 
 ## 3. Import order
@@ -179,6 +180,7 @@ Category **Utility**, language **English (en)**. The wording is non-medical and 
 | `consult_confirmed` | Hi {{1}}, your free RootCare doctor consultation is booked for {{2}} (IST). We'll remind you 1 hour before. | 03 |
 | `consult_reminder` | Hi {{1}}, your free RootCare doctor consultation starts in 1 hour. Please join from a quiet place with good light. | 03 |
 | `consult_missed` | Hi {{1}}, we missed you at your consultation today. Reply here and we'll share a new booking link. | 04 |
+| `consult_rebook` | Hi {{1}}, thanks for taking our call. You can pick a new time for your free doctor consultation here: {{2}} | 04 (optional voice call) |
 | `payment_link` | Your doctor has picked the {{1}} for you. You can pay securely here: {{2}} | 05 |
 | `payment_reminder` | Hi {{1}}, a reminder that the payment link for your {{2}} is still open. Reply here if you have any questions. | 04 |
 | `order_welcome` | Hi {{1}}, thank you for your order! Your {{2}} ships within 1 working day. We'll send your doctor's usage guide here. | 06 |

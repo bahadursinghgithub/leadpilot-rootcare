@@ -7,7 +7,7 @@
         "width": 560,
         "height": 220
       },
-      "id": "204b063a-23de-5f4c-b447-f2b815341075",
+      "id": "a98a7645-280a-5f40-a9ec-49003e2b9542",
       "name": "Note 0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -23,7 +23,7 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "2793a792-e2bb-5622-9f2c-91457f1dcf13",
+      "id": "377a3bcd-f685-597e-8f8b-71247237b6c5",
       "name": "Doctor picked kit",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -38,7 +38,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// Doctor form: { phone, kit, amount_inr }. Basic checks only; the doctor decides the kit.\nconst b = $json.body ?? $json;\nconst amount = Number(b.amount_inr);\nif (!b.phone || !b.kit || !Number.isInteger(amount) || amount <= 0) throw new Error('phone, kit and amount_inr are required');\nreturn { json: { phone: String(b.phone).replace(/[^\\d+]/g, ''), kit: String(b.kit), amount_inr: amount } };"
       },
-      "id": "69ba2147-69c7-5af1-8af2-b06aa73cb745",
+      "id": "3adfd4f8-3da3-57f6-9f28-b9996f785bf4",
       "name": "Check kit",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -60,7 +60,7 @@
           "timeout": 30000
         }
       },
-      "id": "8cf62ff3-d995-5df0-aff4-80b939eccb8c",
+      "id": "abf1ba36-4e49-50c4-8b18-b6a21925e703",
       "name": "Razorpay: create payment link",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -104,7 +104,7 @@
           ]
         }
       },
-      "id": "b4034726-5aef-5d1f-9e24-0b34afbe7119",
+      "id": "ce678d22-0661-5a66-a8a6-6fc86c132f75",
       "name": "WhatsApp: payment link",
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1,
@@ -135,7 +135,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ phone: $('Check kit').item.json.phone, kit: $('Check kit').item.json.kit, amount_inr: $('Check kit').item.json.amount_inr, link: $('Razorpay: create payment link').item.json.short_url }) }}"
       },
-      "id": "d0480f3f-bcfa-55fe-9edb-f52b4a269ff9",
+      "id": "81a4da50-585c-592c-9989-23760ac5fd77",
       "name": "POST /events/payment-link-sent",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -162,7 +162,7 @@
           "rawBody": true
         }
       },
-      "id": "bcb78699-f9f9-53b7-ba7b-b547b12f0d2a",
+      "id": "4b62e965-257c-5486-af63-ee894240331e",
       "name": "Razorpay webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -177,7 +177,7 @@
         "mode": "runOnceForAllItems",
         "jsCode": "// Verify X-Razorpay-Signature: HMAC-SHA256 of the raw body with RAZORPAY_WEBHOOK_SECRET.\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto and the webhook option \"Raw Body\" (already on).\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst expected = crypto.createHmac('sha256', $env.RAZORPAY_WEBHOOK_SECRET || '').update(raw).digest('hex');\nconst got = String(item.json.headers?.['x-razorpay-signature'] ?? '');\nif (got.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected))) {\n  throw new Error('Invalid Razorpay signature');\n}\nconst body = JSON.parse(raw);\nif (body.event !== 'payment_link.paid') return [];\nconst link = body.payload.payment_link.entity;\nconst payment = body.payload.payment?.entity ?? {};\nreturn [{ json: {\n  phone: link.notes?.phone ?? link.customer?.contact,\n  kit: link.notes?.kit ?? 'Kit',\n  amount_inr: Math.round((payment.amount ?? link.amount_paid ?? link.amount) / 100),\n  payment_id: payment.id ?? link.id,\n}}];"
       },
-      "id": "d8c82b85-2fe4-53f1-8840-f2ff98641c64",
+      "id": "9bc851d6-3524-55c4-a695-5fbea27bdbc2",
       "name": "Verify signature + read payment",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -199,7 +199,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ phone: $json.phone, kit: $json.kit, amount_inr: $json.amount_inr, payment_id: $json.payment_id }) }}"
       },
-      "id": "93b29c17-7145-5de0-a3a8-74f8d80db196",
+      "id": "b71db3aa-fc51-59d9-9912-e4b013b122d5",
       "name": "POST /events/paid",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -228,7 +228,7 @@
           },
           "conditions": [
             {
-              "id": "3b4572dd-944a-52cd-a6ed-f2a53394d104",
+              "id": "d1090843-200f-51f5-8f96-96db764bb8bc",
               "leftValue": "={{ $json.duplicate }}",
               "rightValue": "",
               "operator": {
@@ -242,7 +242,7 @@
         },
         "options": {}
       },
-      "id": "fdbdadd7-207b-5abb-ac58-dfbbf8e0d591",
+      "id": "bb492561-4a8d-5722-8da4-7ef1f9b8ffac",
       "name": "First time?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -292,7 +292,7 @@
           "waitForSubWorkflow": false
         }
       },
-      "id": "0fe57afa-ac83-5cbe-937c-4801f6d32853",
+      "id": "be9063bf-1db8-50a8-84ba-4f8762df2179",
       "name": "HubSpot: Won",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
@@ -384,7 +384,7 @@
         },
         "options": {}
       },
-      "id": "d689439b-5177-5951-b81a-49bc0c917f4f",
+      "id": "e1deaf93-af81-5d0c-9a00-1eecaa422733",
       "name": "Sheet: add order",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -415,7 +415,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "a98a7645-280a-5f40-a9ec-49003e2b9542",
+      "id": "b500a130-1891-566e-b14b-ee2a4955c622",
       "name": "Slack #orders",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
@@ -504,7 +504,7 @@
           "waitForSubWorkflow": false
         }
       },
-      "id": "377a3bcd-f685-597e-8f8b-71247237b6c5",
+      "id": "98d80b67-c97b-5036-9fa1-457dfe78ef47",
       "name": "Start 06 onboarding",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,

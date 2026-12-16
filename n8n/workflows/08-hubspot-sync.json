@@ -7,7 +7,7 @@
         "width": 560,
         "height": 240
       },
-      "id": "536b7a93-d3f4-5416-a726-f8600c4a221e",
+      "id": "a7071f8d-5783-5ef7-b03d-65d73d7512c9",
       "name": "Note 0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -30,7 +30,7 @@
           ]
         }
       },
-      "id": "78f38205-c76f-52e5-867b-56ae7d97b009",
+      "id": "89b37044-930e-5138-930a-3b03595bda4e",
       "name": "Called by another workflow",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
@@ -53,7 +53,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "8cf1bb2e-d936-5eb3-8e8f-34952276ed1d",
+                    "id": "89896fbf-165c-5bcc-958c-a151c24e0f00",
                     "leftValue": "={{ $json.op }}",
                     "rightValue": "upsert",
                     "operator": {
@@ -77,7 +77,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "4fdda4a9-b44a-579f-92e1-6c0d241a1232",
+                    "id": "0aa515cc-a37b-5a6a-bcf7-cf9dce73f108",
                     "leftValue": "={{ $json.op }}",
                     "rightValue": "delete",
                     "operator": {
@@ -95,7 +95,7 @@
         },
         "options": {}
       },
-      "id": "72085587-cc1b-54e3-b4e4-d1ed93db4c41",
+      "id": "923fd673-7097-5cd3-8c3a-3c1b113d426c",
       "name": "Operation",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -109,7 +109,7 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// LeadPilot stage -> HubSpot deal stage ID. Defaults are the standard \"Sales Pipeline\" IDs.\n// For the RootCare pipeline (see n8n/README.md), replace them with your pipeline's stage IDs.\nconst PIPELINE = 'default';\nconst STAGES = {\n  new: 'appointmentscheduled',        // New lead\n  engaged: 'appointmentscheduled',    // In intake\n  qualified: 'qualifiedtobuy',        // Qualified\n  consult_booked: 'presentationscheduled', // Consult booked\n  consult_done: 'decisionmakerboughtin',   // Consult done\n  payment_pending: 'contractsent',    // Payment link sent\n  won: 'closedwon',                   // Won\n  cold: 'closedlost',                 // Cold\n  lost: 'closedlost',                 // Lost\n};\nconst c = $json.crm;\nreturn { json: { crm: c, pipeline: PIPELINE, dealstage: STAGES[c.stage] ?? STAGES.new,\n  firstname: (c.name || '').split(' ')[0] || null } };"
       },
-      "id": "f0c1c45f-410b-5a44-9f3a-05c0c85ee486",
+      "id": "8d4ae823-ad84-5ede-b3a7-a703d3721084",
       "name": "Stage map",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -131,7 +131,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ inputs: [{ idProperty: 'leadpilot_id', id: $json.crm.lead_id, properties: { firstname: $json.firstname, phone: $json.crm.phone, email: $json.crm.email, leadpilot_stage: $json.crm.stage, leadpilot_score: $json.crm.score, leadpilot_temperature: $json.crm.temperature, leadpilot_intake: $json.crm.intake_progress } }] }) }}"
       },
-      "id": "dc34dbac-2cd2-59cc-8247-541a68dd9b31",
+      "id": "cf47cfb7-0300-5f3a-95a0-c7121468b1fa",
       "name": "Upsert contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -162,7 +162,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'dealname', operator: 'EQ', value: 'LeadPilot ' + $('Stage map').item.json.crm.lead_id }] }], limit: 1 }) }}"
       },
-      "id": "83e9af92-b4ab-5505-a4d8-ef538e792223",
+      "id": "3d86429f-9c3e-5699-b9db-cab1962e4073",
       "name": "Find deal",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -191,7 +191,7 @@
           },
           "conditions": [
             {
-              "id": "49a5c84e-6384-5a1d-8ee3-39b1145979d1",
+              "id": "1c48899c-9eab-5cf5-aef7-5d775f452161",
               "leftValue": "={{ $json.total }}",
               "rightValue": 0,
               "operator": {
@@ -204,7 +204,7 @@
         },
         "options": {}
       },
-      "id": "d993ebe6-e677-56d8-b9d2-2df0935faaea",
+      "id": "8ee64e46-92eb-5e08-b6a2-ec99c56dc1c8",
       "name": "Deal exists?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -226,7 +226,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ properties: { dealstage: $('Stage map').item.json.dealstage } }) }}"
       },
-      "id": "947365bc-d889-5e8e-bcc4-7fe5bb8dd29b",
+      "id": "1689b22c-333c-519a-bd25-3814f9566181",
       "name": "Move deal",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -257,7 +257,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ properties: { dealname: 'LeadPilot ' + $('Stage map').item.json.crm.lead_id, pipeline: $('Stage map').item.json.pipeline, dealstage: $('Stage map').item.json.dealstage }, associations: [{ to: { id: $('Upsert contact').item.json.results[0].id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] }] }) }}"
       },
-      "id": "41470d70-9cb0-5de4-ae89-0f5d588b867e",
+      "id": "0cec2ea3-8994-55b1-8e7e-90fdf62d124e",
       "name": "Create deal",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -290,7 +290,7 @@
           }
         }
       },
-      "id": "f65dac97-f7a2-53e6-b78d-cc85addceec7",
+      "id": "81760447-4def-5a73-a601-a3c062c1c82d",
       "name": "Find contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -319,7 +319,7 @@
           },
           "conditions": [
             {
-              "id": "a7071f8d-5783-5ef7-b03d-65d73d7512c9",
+              "id": "116ac5f6-6fd9-5827-aa67-65b8468e23e1",
               "leftValue": "={{ $json.id }}",
               "rightValue": "",
               "operator": {
@@ -333,7 +333,7 @@
         },
         "options": {}
       },
-      "id": "89b37044-930e-5138-930a-3b03595bda4e",
+      "id": "6b5544e7-b656-5412-9061-69f076590f48",
       "name": "Contact found?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -352,7 +352,7 @@
           "timeout": 30000
         }
       },
-      "id": "89896fbf-165c-5bcc-958c-a151c24e0f00",
+      "id": "113e38bd-0b24-5389-9cd5-3c6e93c36842",
       "name": "Delete contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
