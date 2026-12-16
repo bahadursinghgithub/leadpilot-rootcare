@@ -1,7 +1,19 @@
 {
-  "generated_at": "2026-12-16T12:27:45+00:00",
+  "generated_at": "2026-12-16T13:39:02+00:00",
   "cases": 30,
   "results": [
+    {
+      "provider": "claude",
+      "error": "LLMError: ANTHROPIC_API_KEY is not set"
+    },
+    {
+      "provider": "gemini",
+      "error": "LLMError: GEMINI_API_KEY is not set"
+    },
+    {
+      "provider": "groq",
+      "error": "LLMError: GROQ_API_KEY is not set"
+    },
     {
       "provider": "mock",
       "model": "rules-v1",

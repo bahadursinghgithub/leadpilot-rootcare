@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T12:27:45+00:00",
+  "generated_at": "2026-12-16T13:39:02+00:00",
   "cases": 30,
   "results": [
     {
@@ -36,8 +36,24 @@
           "total": 3
         }
       },
-      "cost_usd": 0.0
+      "cost_usd": 0.0,
+      "seconds": 0.0,
+      "failures": [
+        {
+          "id": "intake-08",
+          "why": [
+            "fact area: wanted 'crown', got None",
+            "fact duration_months: wanted 18, got 12"
+          ]
+        },
+        {
+          "id": "tricky-02",
+          "why": [
+            "reply missing one of ['free']"
+          ]
+        }
+      ]
     }
   ],
-  "note": "These are the offline rule-based (mock) results. They will be replaced by the real model test (Claude, Gemini, Groq) in step 5."
+  "note": "Offline rule-based (mock) results. Run the model test with your API keys to add Claude, Gemini and Groq."
 }

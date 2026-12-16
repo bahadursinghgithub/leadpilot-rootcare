@@ -86,7 +86,8 @@ leadpilot-rootcare/
   - `POST /leads/{phone}/release`, `POST /leads/{phone}/delete`
   - Public read-only: `GET /demo/metrics`, `GET /demo/leads`, `GET /demo/conversation/{id}`
 - Action types returned to n8n: `crm_update`, `hot_lead`, `handoff`, `doctor_queue`, `forward_to_human`, `crm_delete`.
-- 84 pytest tests, 30 eval cases (8 medical traps). Mock baseline: 28/30, safety 8/8.
+- 100 pytest tests, 30 eval cases (8 medical traps). Mock baseline: 28/30, safety 8/8.
+- `app/voice.py` — optional no-show voice call: `POST /voice/no-show-script`, `POST /voice/call-result` (API key).
 - `app/models.py` — `Lead`, `Message`, `Order`, `LLMCall`, `Chunk`; `Lead.crm_summary()` is the ONLY lead data allowed outside the database.
 
 Run: `cd api && uv sync && uv run pytest && uv run uvicorn app.main:app --reload` (set `LLM_PROVIDER=mock` for no keys).

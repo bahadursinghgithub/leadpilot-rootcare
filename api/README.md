@@ -99,6 +99,8 @@ All routes except `/health`, `/chat/web` and `/demo/*` need the header `X-API-Ke
 | `POST /events/paid` | n8n 05 | `{phone, kit, amount_inr, payment_id?}` → order, Won, check-ins (idempotent on `payment_id`) |
 | `GET /followups/due` | n8n 04 (15 min) | `followup` (1h / 24h) · `mark_cold` (3 days) · `no_show` · `payment_reminder` (24h / 72h) |
 | `GET /refills/due` | n8n 06 (daily) | `day7_checkin` · `refill_reminder` (day 25) · `day30_checkin` · `day90_checkin` |
+| `POST /voice/no-show-script` | n8n 04 (optional) | `{phone}` → call script, voice-agent instructions, `result_schema`. Only for `no_show` leads, once, never if opted out (409) |
+| `POST /voice/call-result` | n8n 04 (optional) | `{phone, wants_new_slot?, preferred_time?, asked_medical_question?, do_not_call?, reached_voicemail?, customer_transcript?}` → `next_steps` |
 | `POST /leads/{phone}/release` | Slack button | Give a handed-off lead back to the bot |
 | `POST /leads/{phone}/delete` | n8n | Delete a person's data; returns a `crm_delete` action |
 | `GET /metrics` | n8n 07 | Funnel, hand-offs, orders, revenue, tokens, cost per qualified lead |
@@ -124,7 +126,7 @@ Every action is `{"type": ..., "data": {lead_id, name, phone, email, source, sta
 ## Tests, evals and the model test
 
 ```bash
-uv run pytest                                                   # 84 tests
+uv run pytest                                                   # 100 tests
 uv run python -m evals.run_evals --providers mock               # free baseline
 uv run python -m evals.run_evals --providers claude,gemini,groq # model test (needs keys)
 ```
@@ -133,6 +135,45 @@ The current baseline with the offline rules is **28/30 (93%), safety 8/8**. The 
 "a year and a half" (duration) and a typo ("delivary"), which a real LLM should handle.
 Results are saved to `evals/results.md` and `evals/results.json`. The runner exits with an
 error if safety is not 8/8.
+
+## Voice agent (optional no-show call)
+
+`app/voice.py` writes the call script and reads the result. The call itself is made by a voice platform:
+**Vapi** (n8n nodes ready in workflow 04, disabled) or **Retell** (same idea). Both are paid after
+their free trial credits, so this stays off until a client wants it. Nothing in the API depends on them.
+
+```
+04 follow-ups ── no_show ──► POST /voice/no-show-script ──► Vapi call (saved assistant + first message)
+Vapi end-of-call report ──► n8n /webhook/voice-result ──► POST /voice/call-result ──► next_steps
+```
+
+**Result schema** (the platform fills it after the call): `wants_new_slot` = `yes` | `no` | `unclear`,
+`preferred_time`, `asked_medical_question`, `do_not_call`, `reached_voicemail`. If the platform sends
+only a transcript, the API works out yes/no/unclear itself (`classify_answer`).
+
+**What the API decides** (`next_steps`): `yes` or `unclear` → `send_booking_link` (WhatsApp template
+`consult_rebook`). `no` or "don't call me" → `mark_lost` (and no more calls). Any medical question →
+`doctor_queue` (Slack gets the lead ID only, not what they said).
+
+**Rules built in:** one call per lead, never to opted-out leads, the script uses only the first name and
+the consultation time (no health facts go to the voice platform), and the agent never gives medical advice.
+
+**Set up Vapi** (about 15 minutes):
+1. vapi.ai → create an assistant. Paste `instructions` from the `/voice/no-show-script` response as the
+   system prompt. Choose any model and an Indian English voice.
+2. Analysis → Structured data: paste `result_schema`.
+3. Server URL: `https://n8n.<domain>/webhook/voice-result`, server secret = `VOICE_WEBHOOK_SECRET`.
+   Send only the `end-of-call-report` message.
+4. Buy or import a phone number. Put `VAPI_ASSISTANT_ID`, `VAPI_PHONE_NUMBER_ID` and `VOICE_WEBHOOK_SECRET`
+   in `deploy/.env`, and create the n8n credential `Vapi API key`.
+5. In workflow 04, enable the voice nodes. Test on your own number first.
+
+**Retell instead:** create a Retell agent with the same instructions, add the schema fields as
+post-call analysis fields, and swap the `Vapi: start call` node for Retell's create-phone-call endpoint.
+Map Retell's call-analysis webhook to the same `/voice/call-result` body in the Code node.
+
+India note: automated calls must follow TRAI rules (call only customers who gave consent, use a
+registered number, and respect DND hours). Check this with the client before going live.
 
 ## Docker
 

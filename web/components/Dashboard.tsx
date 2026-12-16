@@ -260,7 +260,7 @@ function EvalTable({ data }: { data: EvalFile | null }) {
               </tr>
             </thead>
             <tbody>
-              {data.results.map((r) => (
+              {data.results.filter((r) => r.groups).map((r) => (
                 <tr key={r.provider} className="border-b border-slate-100">
                   <td className="py-2 pr-3">
                     <span className="font-medium">{r.provider}</span> <span className="text-sm text-slate-500">{r.model}</span>

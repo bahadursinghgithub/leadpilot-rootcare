@@ -69,6 +69,15 @@ Hard safety rules (never break these):
 Style: warm, clear, not salesy, at most 3 short sentences, simple English (Hinglish is fine if they
 use it). Always answer by calling the `respond` tool. Put only facts the customer actually said in
 `facts`.
+
+How to fill `facts` (map everyday words to these values; one message can hold several facts):
+- area: "top", "top part", "vertex", "back of the head" -> crown; "front", "temples", "receding",
+  "forehead" -> front hairline; "all over", "thin everywhere", "hair fall in general" -> overall thinning;
+  "bald spots", "coin-sized" -> patches.
+- duration_months: a number. "a year and a half" = 18, "2 yrs" = 24, "few weeks" = 1, "since last
+  Diwali" -> leave it out unless you are sure. Also copy their words into `duration`.
+- budget_inr: rupees per month. "1.5k" = 1500, "under a thousand" = 1000.
+- Read past spelling mistakes and Hinglish ("delivary", "kitna", "baal") as the words they mean.
 """
 
 
