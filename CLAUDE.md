@@ -61,12 +61,12 @@ No LangChain/LlamaIndex. No paid services. No new dependencies without a one-lin
 ```
 leadpilot-rootcare/
 ├─ CLAUDE.md            this file
-├─ README.md            case study (final version in step 5)
+├─ README.md            case study
 ├─ api/                 ✅ DONE — FastAPI agent service (see api/README.md)
-├─ web/                 Step 2 — Next.js demo site + dashboard
-├─ n8n/                 Step 3 — exported workflow JSON + docs
-├─ deploy/              Step 4 — docker-compose.yml, Caddyfile, deploy guide
-└─ docs/                architecture.png; Step 5 — discovery, proposal, handover
+├─ web/                 ✅ DONE — Next.js demo site + dashboard
+├─ n8n/                 ✅ DONE — exported workflow JSON + docs
+├─ deploy/              ✅ DONE — docker-compose.yml, Caddyfile, deploy guide
+└─ docs/                ✅ DONE — architecture.png, discovery, proposal, handover, model test, Make mirror
 ```
 
 ## 6. What already exists in `api/` (do not rewrite; extend carefully)
